@@ -1,0 +1,16 @@
+# For kube-prometheus-stack. If you use plain Prometheus, the pod
+# annotations in the Helm chart already enable scraping.
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: portfolio-backends
+  namespace: portfolio
+  labels: {release: prometheus}
+spec:
+  selector:
+    matchExpressions:
+      - {key: app, operator: In, values: [profile-service, skills-service, experience-service, projects-service]}
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 30s

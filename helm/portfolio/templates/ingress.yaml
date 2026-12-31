@@ -1,0 +1,31 @@
+{{- if .Values.ingress.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: portfolio
+  labels: {{ include "portfolio.labels" . | nindent 4 }}
+  annotations:
+    nginx.ingress.kubernetes.io/ssl-redirect: "{{ .Values.ingress.tls }}"
+spec:
+  ingressClassName: {{ .Values.ingress.className }}
+  {{- if .Values.ingress.tls }}
+  tls:
+    - hosts: [{{ .Values.ingress.host }}]
+      secretName: portfolio-tls
+  {{- end }}
+  rules:
+    - {{ if .Values.ingress.host }}host: {{ .Values.ingress.host }}{{ end }}
+      http:
+        paths:
+          # Each /api/<section> goes to that section's own pod/service.
+          {{- range .Values.services }}
+          - path: /api/{{ .name }}
+            pathType: Prefix
+            backend:
+              service: {name: {{ .name }}-service, port: {number: 8000}}
+          {{- end }}
+          - path: /
+            pathType: Prefix
+            backend:
+              service: {name: frontend, port: {number: 80}}
+{{- end }}

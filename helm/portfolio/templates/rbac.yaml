@@ -1,0 +1,8 @@
+# Least privilege: the app needs no Kubernetes API access at all.
+# ServiceAccount exists so pods don't run as `default`; no Role is bound.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: portfolio
+  labels: {{ include "portfolio.labels" . | nindent 4 }}
+automountServiceAccountToken: false

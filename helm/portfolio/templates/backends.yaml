@@ -1,0 +1,57 @@
+{{- range .Values.services }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .name }}-service
+  labels: {{ include "portfolio.labels" $ | nindent 4 }}
+    app.kubernetes.io/name: {{ .name }}-service
+spec:
+  replicas: {{ .replicas }}
+  selector:
+    matchLabels: {app: {{ .name }}-service}
+  template:
+    metadata:
+      labels: {app: {{ .name }}-service}
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8000"
+        prometheus.io/path: /metrics
+    spec:
+      serviceAccountName: portfolio
+      automountServiceAccountToken: false
+      {{ include "portfolio.podSecurity" $ | nindent 6 }}
+      containers:
+        - name: {{ .name }}-service
+          image: "{{ $.Values.image.backend }}:{{ $.Values.image.tag }}"
+          imagePullPolicy: {{ $.Values.image.pullPolicy }}
+          ports: [{containerPort: 8000}]
+          env:
+            - {name: SERVICE_ROLE, value: {{ .name }}}
+            - {name: ENV, value: prod}
+            - {name: REQUIRE_DB, value: "true"}
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef: {name: {{ $.Values.db.existingSecret }}, key: DATABASE_URL}
+          resources: {{ toYaml $.Values.resources.backend | nindent 12 }}
+          {{ include "portfolio.containerSecurity" $ | nindent 10 }}
+          volumeMounts: [{name: tmp, mountPath: /tmp}]
+          livenessProbe:
+            httpGet: {path: /healthz, port: 8000}
+            initialDelaySeconds: 5
+          readinessProbe:
+            httpGet: {path: /readyz, port: 8000}
+            initialDelaySeconds: 3
+      volumes:
+        - {name: tmp, emptyDir: {}}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .name }}-service
+  labels: {{ include "portfolio.labels" $ | nindent 4 }}
+    app: {{ .name }}-service
+spec:
+  selector: {app: {{ .name }}-service}
+  ports: [{name: http, port: 8000, targetPort: 8000}]
+{{- end }}
