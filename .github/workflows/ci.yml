@@ -90,13 +90,13 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build backend (load locally first so Trivy can gate the push)
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: ./backend
           load: true
           tags: ${{ env.IMAGE_BACKEND }}:${{ github.sha }}
       - name: Build frontend
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: ./frontend
           load: true
