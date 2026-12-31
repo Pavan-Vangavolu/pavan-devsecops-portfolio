@@ -1,0 +1,6 @@
+apiVersion: v2
+name: portfolio
+description: Pavan Kumar DevSecOps portfolio - frontend, 4 backend microservices, PostgreSQL
+type: application
+version: 0.1.0
+appVersion: "0.1.0"

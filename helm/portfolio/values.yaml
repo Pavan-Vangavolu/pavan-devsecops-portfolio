@@ -1,0 +1,49 @@
+# Image tags are updated by CI (GitOps): never use :latest in the cluster.
+image:
+  frontend: ghcr.io/pavan-vangavolu/portfolio-frontend
+  backend: ghcr.io/pavan-vangavolu/portfolio-backend
+  tag: "0.1.0"          # CI replaces this with the git SHA tag
+  pullPolicy: IfNotPresent
+
+# One Deployment + Service per icon. Same backend image, different role.
+services:
+  - {name: profile,    replicas: 2}
+  - {name: skills,     replicas: 1}
+  - {name: experience, replicas: 1}
+  - {name: projects,   replicas: 1}
+
+frontend:
+  replicas: 2
+
+resources:
+  backend:
+    requests: {cpu: 50m, memory: 96Mi}
+    limits:   {cpu: 250m, memory: 256Mi}
+  frontend:
+    requests: {cpu: 25m, memory: 32Mi}
+    limits:   {cpu: 100m, memory: 128Mi}
+  db:
+    requests: {cpu: 100m, memory: 256Mi}
+    limits:   {cpu: 500m, memory: 512Mi}
+
+# Existing Secret (created by Sealed Secrets) with key DATABASE_URL.
+# The chart never contains a plaintext password.
+db:
+  existingSecret: portfolio-db
+  storage: 2Gi
+  storageClassName: ""   # AKS default (managed-csi)
+
+ingress:
+  enabled: true
+  className: nginx
+  host: ""               # empty = reachable via LoadBalancer IP over HTTP
+  tls: false             # enable with cert-manager once a domain exists
+
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 4
+  targetCPU: 70
+
+networkPolicy:
+  enabled: true
