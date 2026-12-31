@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pavan Kumar — DevSecOps Engineer</title>
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<header>
+  <h1>Pavan Kumar</h1>
+  <p class="tag">DevSecOps Engineer · AWS &amp; Azure · GitOps &amp; Security Automation · Immediate Joiner</p>
+  <p class="sub">This site is the project: frontend + four backend microservices + PostgreSQL,
+     each in its own Kubernetes pod on Azure AKS, shipped through a full DevSecOps pipeline.
+     Click an icon — the answer comes live from that service's pod.</p>
+</header>
+
+<nav class="icons" aria-label="Portfolio sections">
+  <button data-section="profile"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg><span>Personal</span><small>profile-service pod</small></button>
+  <button data-section="skills"><svg viewBox="0 0 24 24"><path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18v3h3l5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3 3.7-3.7z"/></svg><span>Skills</span><small>skills-service pod</small></button>
+  <button data-section="experience"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a3 3 0 0 1 6 0v2"/></svg><span>Experience</span><small>experience-service pod</small></button>
+  <button data-section="projects"><svg viewBox="0 0 24 24"><path d="M12 2l3 6 6.5.9-4.7 4.6 1.1 6.5L12 17l-5.9 3 1.1-6.5L2.5 8.9 9 8z"/></svg><span>Projects</span><small>projects-service pod</small></button>
+</nav>
+
+<main id="panel" aria-live="polite"><p class="hint">Pick a section above.</p></main>
+
+<section class="pipeline">
+  <h2>How this page reached you</h2>
+  <ol>
+    <li><b>Shift-left:</b> GitLeaks secret scan + SonarQube SAST + pip-Audit SCA with quality gates</li>
+    <li><b>Build:</b> multi-stage Docker images, non-root, minimal base</li>
+    <li><b>Container security:</b> Trivy image scan, SBOM, Cosign keyless signing</li>
+    <li><b>GitOps:</b> ArgoCD syncs Helm chart from Git to AKS</li>
+    <li><b>Deployment security:</b> Kyverno admission policies, Sealed Secrets, NetworkPolicies</li>
+    <li><b>Application security:</b> OWASP ZAP DAST against the deployed site</li>
+    <li><b>Observe:</b> Prometheus metrics per pod, Grafana dashboards, centralized logs</li>
+  </ol>
+</section>
+<script src="/app.js"></script>
+</body>
+</html>
