@@ -1,0 +1,4 @@
+10021	FAIL	X-Content-Type-Options missing
+10020	FAIL	X-Frame-Options / CSP frame-ancestors missing
+10038	FAIL	Content-Security-Policy missing
+10015	WARN	Cache-control review
