@@ -1,0 +1,94 @@
+# PostgreSQL inside the cluster keeps the demo cheap (Azure Database for
+# PostgreSQL Flexible Server is the production choice - see docs/RUNBOOK.md).
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: db
+  labels: {{ include "portfolio.labels" . | nindent 4 }}
+spec:
+  serviceName: db
+  replicas: 1
+  selector:
+    matchLabels: {app: db}
+  template:
+    metadata:
+      labels: {app: db}
+    spec:
+      serviceAccountName: portfolio
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 70
+        fsGroup: 70
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: postgres
+          image: postgres:16-alpine
+          ports: [{containerPort: 5432}]
+          env:
+            - {name: POSTGRES_DB, value: portfolio}
+            - {name: POSTGRES_USER, value: portfolio}
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: {{ .Values.db.existingSecret }}, key: POSTGRES_PASSWORD}
+            - {name: PGDATA, value: /var/lib/postgresql/data/pgdata}
+          resources: {{ toYaml .Values.resources.db | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: ["ALL"]}
+          volumeMounts:
+            - {name: data, mountPath: /var/lib/postgresql/data}
+          readinessProbe:
+            exec: {command: ["pg_isready", "-U", "portfolio", "-d", "portfolio"]}
+            initialDelaySeconds: 5
+  volumeClaimTemplates:
+    - metadata: {name: data}
+      spec:
+        accessModes: [ReadWriteOnce]
+        {{- if .Values.db.storageClassName }}
+        storageClassName: {{ .Values.db.storageClassName }}
+        {{- end }}
+        resources:
+          requests: {storage: {{ .Values.db.storage }}}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: db
+  labels: {{ include "portfolio.labels" . | nindent 4 }}
+spec:
+  clusterIP: None
+  selector: {app: db}
+  ports: [{port: 5432, targetPort: 5432}]
+---
+# Idempotent seed/migration job; runs after install/upgrade.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: db-seed-{{ .Release.Revision }}
+  annotations:
+    helm.sh/hook: post-install,post-upgrade
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+spec:
+  backoffLimit: 3
+  template:
+    metadata:
+      labels: {app: db-seed}
+    spec:
+      restartPolicy: Never
+      serviceAccountName: portfolio
+      automountServiceAccountToken: false
+      {{ include "portfolio.podSecurity" . | nindent 6 }}
+      containers:
+        - name: seed
+          image: "{{ .Values.image.backend }}:{{ .Values.image.tag }}"
+          command: ["python", "-m", "app.seed_db"]
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef: {name: {{ .Values.db.existingSecret }}, key: DATABASE_URL}
+          resources: {{ toYaml .Values.resources.backend | nindent 12 }}
+          {{ include "portfolio.containerSecurity" . | nindent 10 }}
+          volumeMounts: [{name: tmp, mountPath: /tmp}]
+      volumes:
+        - {name: tmp, emptyDir: {}}
