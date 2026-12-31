@@ -144,7 +144,7 @@ jobs:
       # AKS pulls via its managed identity (AcrPull) - no registry password.
       - name: Azure login (OIDC, no stored secret)
         if: ${{ vars.ACR_LOGIN_SERVER != '' }}
-        uses: azure/login@v2
+        uses: azure/login@v3
         with:
           client-id: ${{ vars.AZURE_CLIENT_ID }}
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
