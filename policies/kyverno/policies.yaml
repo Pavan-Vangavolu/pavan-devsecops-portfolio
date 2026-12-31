@@ -1,0 +1,91 @@
+# Kyverno admission policies (deployment security).
+# Start in Audit, check PolicyReports, then flip to Enforce - see RUNBOOK.
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: require-resource-limits
+spec:
+  validationFailureAction: Audit   # -> Enforce after verification
+  background: true
+  rules:
+    - name: cpu-memory-limits-required
+      match:
+        any: [{resources: {kinds: [Pod], namespaces: [portfolio]}}]
+      validate:
+        message: "CPU and memory limits are mandatory in portfolio namespace."
+        pattern:
+          spec:
+            containers:
+              - resources:
+                  limits: {cpu: "?*", memory: "?*"}
+---
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: disallow-privileged-and-root
+spec:
+  validationFailureAction: Audit
+  background: true
+  rules:
+    - name: no-privileged-no-root
+      match:
+        any: [{resources: {kinds: [Pod], namespaces: [portfolio]}}]
+      validate:
+        message: "Privileged containers and root are not allowed."
+        pattern:
+          spec:
+            =(securityContext):
+              =(runAsNonRoot): true
+            containers:
+              - =(securityContext):
+                  =(privileged): false
+                  =(allowPrivilegeEscalation): false
+---
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: disallow-latest-tag
+spec:
+  validationFailureAction: Audit
+  background: true
+  rules:
+    - name: image-tag-required-not-latest
+      match:
+        any: [{resources: {kinds: [Pod], namespaces: [portfolio]}}]
+      validate:
+        message: "Images must use an immutable tag (git SHA), never :latest."
+        foreach:
+          - list: "request.object.spec.containers"
+            deny:
+              conditions:
+                any:
+                  - key: "{{ element.image }}"
+                    operator: AnyIn
+                    value: ["*:latest"]
+                  - key: "{{ contains(element.image, ':') }}"
+                    operator: Equals
+                    value: false
+---
+# Image signature verification (Cosign keyless, signed by GitHub Actions OIDC).
+# Enable after the first signed image exists; keep in Audit until verified.
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: verify-cosign-signatures
+spec:
+  validationFailureAction: Audit
+  webhookTimeoutSeconds: 30
+  rules:
+    - name: verify-portfolio-images
+      match:
+        any: [{resources: {kinds: [Pod], namespaces: [portfolio]}}]
+      verifyImages:
+        - imageReferences: ["ghcr.io/pavan-vangavolu/portfolio-*", "*.azurecr.io/portfolio-*"]
+          attestors:
+            - entries:
+                - keyless:
+                    subject: "https://github.com/Pavan-Vangavolu/pavan-devsecops-portfolio/.github/workflows/ci.yml@refs/heads/main"
+                    issuer: "https://token.actions.githubusercontent.com"
+          mutateDigest: true
+          verifyDigest: true
+          required: true
