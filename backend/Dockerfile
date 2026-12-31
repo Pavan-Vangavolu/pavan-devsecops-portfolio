@@ -1,13 +1,13 @@
 # syntax=docker/dockerfile:1
 # ---- build stage: install deps into a venv, keep compilers out of runtime
-FROM python:3.12-slim AS build
+FROM python:3.15-slim AS build
 ENV PIP_NO_CACHE_DIR=1
 WORKDIR /build
 COPY requirements.txt .
 RUN python -m venv /opt/venv && /opt/venv/bin/pip install -r requirements.txt
 
 # ---- runtime stage: slim, non-root, no shell tools beyond the basics
-FROM python:3.12-slim AS runtime
+FROM python:3.15-slim AS runtime
 ENV PATH="/opt/venv/bin:$PATH" PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 RUN groupadd -g 10001 app && useradd -u 10001 -g app -s /usr/sbin/nologin app
 COPY --from=build /opt/venv /opt/venv
